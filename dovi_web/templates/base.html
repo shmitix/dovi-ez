@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>dovi_web</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+{% block head %}{% endblock %}
+</head>
+<body>
+<nav>
+  <a href="{{ url_for('files') }}">Fichiers</a>
+  <a href="{{ url_for('settings') }}">Réglages</a>
+  <a href="{{ url_for('logs') }}">Logs</a>
+</nav>
+<main>{% block content %}{% endblock %}</main>
+</body>
+</html>

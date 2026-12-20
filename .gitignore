@@ -31,3 +31,8 @@ __pycache__
 
 # internal project docs
 .project_files/
+
+.hermes/
+.venv/
+config/
+cache/
