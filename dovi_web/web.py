@@ -3,9 +3,29 @@ from __future__ import annotations
 from contextlib import contextmanager
 from pathlib import Path
 
-from flask import Flask, abort, jsonify, redirect, render_template, url_for
+from flask import Flask, abort, jsonify, redirect, render_template, request, url_for
 
-from . import jobs, store
+from . import jobs, library, store
+
+
+def validate_settings(dirs: list[str], tmp_dir: str) -> str | None:
+    if not dirs:
+        return "Il faut au moins un dossier à lire."
+    for d in dirs:
+        if not Path(d).is_dir():
+            return f"Dossier introuvable : {d}"
+    tmp = Path(tmp_dir)
+    if not tmp.is_absolute():
+        return "Le dossier temporaire doit être un chemin absolu."
+    if not tmp.is_dir():
+        return f"Dossier temporaire introuvable : {tmp_dir}"
+    probe = tmp / ".dovi_web_write_test"
+    try:
+        probe.touch()
+        probe.unlink()
+    except OSError:
+        return f"Dossier temporaire non inscriptible : {tmp_dir}"
+    return None
 
 
 def create_app(data_dir, dovi_script, start_worker=True) -> Flask:
@@ -38,8 +58,26 @@ def create_app(data_dir, dovi_script, start_worker=True) -> Flask:
 
     @app.route("/settings", methods=["GET", "POST"])
     def settings():
-        return render_template("settings.html", error=None, library_dirs_text="",
-                               tmp_dir="/cache", recursive=True)
+        error = None
+        with db() as conn:
+            if request.method == "POST":
+                dirs = [line.strip() for line in request.form.get("library_dirs", "").splitlines()
+                        if line.strip()]
+                tmp_dir = request.form.get("tmp_dir", "").strip()
+                recursive = request.form.get("recursive") == "1"
+                error = validate_settings(dirs, tmp_dir)
+                if error is None:
+                    store.set_settings(conn, library_dirs=dirs, tmp_dir=tmp_dir,
+                                       recursive=recursive)
+                    return redirect(url_for("settings"))
+            current = store.get_settings(conn)
+        return render_template(
+            "settings.html",
+            error=error,
+            library_dirs_text="\n".join(current["library_dirs"]),
+            tmp_dir=current["tmp_dir"],
+            recursive=current["recursive"],
+        ), 400 if error else 200
 
     @app.get("/logs")
     def logs():
