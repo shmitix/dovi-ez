@@ -121,7 +121,21 @@ def create_app(data_dir, dovi_script, start_worker=True) -> Flask:
 
     @app.get("/logs")
     def logs():
-        return render_template("logs.html", jobs=[])
+        with db() as conn:
+            rows = conn.execute("SELECT * FROM jobs ORDER BY id DESC LIMIT 200").fetchall()
+        return render_template("logs.html", jobs=rows)
+
+    @app.get("/logs/<int:job_id>")
+    def log_detail(job_id):
+        with db() as conn:
+            row = conn.execute("SELECT * FROM jobs WHERE id = ?", (job_id,)).fetchone()
+        if row is None:
+            abort(404)
+        content = ""
+        if row["log_path"] and Path(row["log_path"]).is_file():
+            content = Path(row["log_path"]).read_text(encoding="utf-8", errors="replace")
+        active = row["state"] in ("queued", "running")
+        return render_template("log.html", job=row, content=content, active=active)
 
     @app.get("/api/jobs/<int:job_id>")
     def job_state(job_id):
