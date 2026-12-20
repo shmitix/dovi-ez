@@ -1,5 +1,41 @@
 {% extends "base.html" %}
 {% block content %}
 <h1>Fichiers</h1>
-<p>Bientôt.</p>
+{% if not configured %}
+  <p>Aucun dossier configuré. <a href="{{ url_for('settings') }}">Aller dans Réglages</a>.</p>
+{% elif not rows %}
+  <p>Aucun fichier MKV trouvé.</p>
+{% else %}
+<table>
+  <tr><th>Fichier</th><th>Go</th><th>Scan</th><th></th></tr>
+  {% for r in rows %}
+  <tr>
+    <td>{{ r.path }}</td>
+    <td>{{ r.size_gb }}</td>
+    <td>{% if r.fresh %}{{ r.scan.status }} — {{ r.scan.action }}
+        {% elif r.scan %}modifié depuis le scan{% else %}jamais scanné{% endif %}</td>
+    <td>
+      <button data-kind="scan" data-path="{{ r.path }}">Scanner</button>
+      <button data-kind="convert" data-path="{{ r.path }}"
+        {% if not r.can_convert %}disabled{% endif %}>Convertir</button>
+    </td>
+  </tr>
+  {% endfor %}
+</table>
+{% endif %}
+<script>
+document.querySelectorAll('button[data-kind]').forEach(btn => btn.addEventListener('click', async () => {
+  btn.disabled = true;
+  const res = await fetch('/api/jobs', {
+    method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({kind: btn.dataset.kind, path: btn.dataset.path})
+  });
+  if (!res.ok) { alert((await res.json()).error); btn.disabled = false; return; }
+  const {id} = await res.json();
+  const poll = setInterval(async () => {
+    const job = await (await fetch('/api/jobs/' + id)).json();
+    if (job.state !== 'queued' && job.state !== 'running') { clearInterval(poll); location.reload(); }
+  }, 1000);
+}));
+</script>
 {% endblock %}
