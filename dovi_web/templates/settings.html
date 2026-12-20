@@ -1,5 +1,20 @@
 {% extends "base.html" %}
 {% block content %}
 <h1>Réglages</h1>
-<p>Bientôt.</p>
+{% if error %}<p class="error">{{ error }}</p>{% endif %}
+<form method="post">
+  <label>Dossiers à lire (un par ligne, chemins dans le conteneur)
+    <textarea name="library_dirs" rows="6">{{ library_dirs_text }}</textarea>
+  </label>
+  <label>Dossier temporaire
+    <input name="tmp_dir" value="{{ tmp_dir }}">
+  </label>
+  <label class="inline"><input type="checkbox" name="recursive" value="1"
+    {% if recursive %}checked{% endif %}> Inclure les sous-dossiers</label>
+  <button>Enregistrer</button>
+</form>
+<h2>Cron</h2>
+<p>Exemple de crontab sur l'hôte (hors fenêtre de sauvegarde nocturne) :</p>
+<pre>0 3 * * * docker exec dovi-web python3 -m dovi_web.cli scan
+30 3 * * * docker exec dovi-web python3 -m dovi_web.cli convert-all</pre>
 {% endblock %}
