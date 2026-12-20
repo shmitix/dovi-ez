@@ -17,6 +17,7 @@ def env(tmp_path, monkeypatch):
         d.mkdir()
     fake_log = tmp_path / "fake.log"
     monkeypatch.setenv("FAKE_LOG", str(fake_log))
+    store.init_db(data / "dovi_web.db")
     return {"media": media, "cache": cache, "data": data,
             "fake_log": fake_log, "script": FAKE}
 
