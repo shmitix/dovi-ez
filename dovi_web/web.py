@@ -40,6 +40,9 @@ def create_app(data_dir, dovi_script, start_worker=True) -> Flask:
     app = Flask(__name__)
     app.config.update(DATA_DIR=data_dir, DOVI_SCRIPT=Path(dovi_script))
 
+    if start_worker:
+        jobs.JobRunner({"data_dir": data_dir, "dovi_script": Path(dovi_script)}).start()
+
     @contextmanager
     def db():
         conn = store.connect(db_path)
