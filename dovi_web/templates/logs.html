@@ -1,5 +1,18 @@
 {% extends "base.html" %}
 {% block content %}
 <h1>Logs</h1>
-<p>Bientôt.</p>
+{% if not jobs %}<p>Aucun job pour l'instant.</p>{% else %}
+<table>
+  <tr><th>#</th><th>Type</th><th>Fichier</th><th>État</th><th>Fin</th></tr>
+  {% for j in jobs %}
+  <tr>
+    <td><a href="{{ url_for('log_detail', job_id=j.id) }}">{{ j.id }}</a></td>
+    <td>{{ j.kind }}</td>
+    <td>{{ j.path }}</td>
+    <td>{{ j.state }}{% if j.error %} — {{ j.error }}{% endif %}</td>
+    <td>{{ j.finished_at or '' }}</td>
+  </tr>
+  {% endfor %}
+</table>
+{% endif %}
 {% endblock %}

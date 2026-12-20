@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block head %}{% if active %}<meta http-equiv="refresh" content="3">{% endif %}{% endblock %}
+{% block content %}
+<h1>Job #{{ job.id }} — {{ job.kind }} — {{ job.state }}</h1>
+<p>{{ job.path }}</p>
+{% if job.error %}<p class="error">{{ job.error }}</p>{% endif %}
+<pre>{{ content }}</pre>
+{% endblock %}
