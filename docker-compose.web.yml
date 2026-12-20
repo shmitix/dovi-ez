@@ -1,0 +1,16 @@
+services:
+  dovi-web:
+    build:
+      context: .
+      dockerfile: Dockerfile.web
+    container_name: dovi-web
+    user: "${PUID:-1000}:${PGID:-1000}"
+    environment:
+      - TZ=${TZ:-Europe/Paris}
+    volumes:
+      - /mnt/media/movies:/media/movies
+      - ./config:/config
+      - ./cache:/cache
+    ports:
+      - 8080:8080
+    restart: unless-stopped
