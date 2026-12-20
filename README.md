@@ -107,6 +107,36 @@ services:
 
 Access the web terminal at `http://<your-docker-host>:7681`.
 
+## Web Interface (dovi-ez fork)
+
+This fork adds a small self-hosted web UI **around** the unmodified `dovi_convert.py` script: settings, scan cache, on-demand conversions, job logs and cron-friendly CLI commands. It ships as a separate container and leaves the upstream CLI and Docker image untouched.
+
+- `Dockerfile.web`, `docker-compose.web.yml` — web container and example compose file
+- `dovi_web/` — Flask + SQLite app (`sqlite3` from the standard library, no `pip` needed)
+- `docs/web.md` — setup, cron and operations notes
+
+### Quick start
+
+```bash
+mkdir -p config cache && chown 1000:1000 config cache
+docker compose -f docker-compose.web.yml up -d --build
+```
+
+Open `http://<your-docker-host>:8080`, then set the media folders (container paths such as `/media/movies`) and the temp folder (`/cache`) in **Réglages**.
+
+The media volume must be mounted read-write: conversions are done in place, with temporary files written into the source folder.
+
+### Cron
+
+From the host, outside any backup window:
+
+```bash
+0 3 * * * docker exec dovi-web python3 -m dovi_web.cli scan
+30 3 * * * docker exec dovi-web python3 -m dovi_web.cli convert-all
+```
+
+Add `--include-simple` to `convert-all` to also convert Simple FEL (`CONVERT*`) files. See [docs/web.md](docs/web.md) for environment variables and details.
+
 ## Basic Usage
 
 ```bash
